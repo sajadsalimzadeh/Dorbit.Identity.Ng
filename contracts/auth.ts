@@ -50,6 +50,7 @@ export interface AuthForgetPasswordRequest {
 
 export interface AuthLoginResponse {
     accessToken: string;
+    csrfToken?: string;
     isNeedTwoFactorAuthentication: boolean;
 }
 
