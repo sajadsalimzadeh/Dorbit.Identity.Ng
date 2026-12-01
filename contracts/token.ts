@@ -9,6 +9,7 @@ export interface Token {
     expireTime: string;
     tokenInfo: TokenInfo;
     state: TokenState;
+    isApiToken: boolean;
 }
 
 export enum TokenState {
@@ -24,7 +25,14 @@ export const TokenStates = {
 }
 
 export interface TokenInfo {
-    device: string;
-    os: string;
-    browser: string;
+    device?: ClientInfoVersion;
+    os?: ClientInfoVersion;
+    browser?: ClientInfoVersion;
+}
+
+export interface ClientInfoVersion {
+    family?: string;
+    major?: string;
+    minor?: string;
+    patch?: string;
 }

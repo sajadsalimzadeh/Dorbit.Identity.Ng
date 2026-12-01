@@ -1,0 +1,71 @@
+<div class="flex flex-column gap-3">
+  <p-breadcrumb [model]="[{label: 'حساب کاربری'}, {label: 'پروفایل من'}]" />
+  <div class="flex justify-content-center">
+    <div class="account-form">
+      <p-card header="پروفایل من">
+        <p class="color-surface-600 mt-0">اطلاعات تماس و نام نمایشی حساب خود را ویرایش کنید.</p>
+        @if (loadFailed) {
+          <div class="flex flex-wrap align-items-center gap-3" role="alert">
+            <p-message severity="error">دریافت اطلاعات پروفایل انجام نشد.</p-message>
+            <p-button label="تلاش مجدد" icon="far fa-refresh" (onClick)="load()" />
+          </div>
+        } @else if (!ready) {
+          <p-progress-spinner ariaLabel="در حال دریافت اطلاعات پروفایل" />
+        } @else {
+          <form class="flex flex-column gap-3" (ngSubmit)="submit()">
+            <div class="flex flex-column align-items-center gap-3">
+              <p-avatar [image]="form.controls.thumbnailFilename.value ? getFileUrl(form.controls.thumbnailFilename.value) : undefined"
+                [icon]="form.controls.thumbnailFilename.value ? undefined : 'far fa-user'" size="xlarge" shape="circle" aria-label="تصویر کاربر" />
+              <div class="flex flex-wrap justify-content-center gap-2">
+                <p-button label="انتخاب تصویر" icon="far fa-camera" severity="secondary" (onClick)="imagePicker.open()" />
+                @if (form.controls.thumbnailFilename.value) {
+                  <p-button icon="far fa-trash" severity="danger" pTooltip="حذف تصویر" ariaLabel="حذف تصویر" (onClick)="removeImage()" />
+                }
+              </div>
+              <small class="color-surface-600">تصویر پس از ذخیره تغییرات روی حساب اعمال می‌شود.</small>
+              <p-image-picker #imagePicker [maxWidth]="512" [maxHeight]="512" [quality]="85" (onSelected)="selectImage($event)" />
+            </div>
+            <div class="flex flex-column gap-3">
+              <p-ifta-label>
+                <input id="profile-username" pInputText [value]="username" readonly dir="ltr" />
+                <label for="profile-username">نام کاربری (فقط خواندنی)</label>
+              </p-ifta-label>
+              <div class="flex flex-column gap-1">
+                <p-ifta-label>
+                  <input id="profile-name" pInputText [formControl]="form.controls.name" autocomplete="name"
+                    [invalid]="form.controls.name.touched && form.controls.name.invalid" />
+                  <label for="profile-name" class="required">نام و نام خانوادگی</label>
+                </p-ifta-label>
+                @if (form.controls.name.touched && form.controls.name.invalid) {
+                  <small class="color-danger" role="alert">نام و نام خانوادگی را وارد کنید.</small>
+                }
+              </div>
+              <p-ifta-label>
+                <input id="profile-cellphone" pInputText type="tel" dir="ltr" autocomplete="tel" [formControl]="form.controls.cellphone" />
+                <label for="profile-cellphone">شماره همراه</label>
+              </p-ifta-label>
+              <div class="flex flex-column gap-1">
+                <p-ifta-label>
+                  <input id="profile-email" pInputText type="email" dir="ltr" autocomplete="email" [formControl]="form.controls.email"
+                    [invalid]="form.controls.email.touched && form.controls.email.invalid" />
+                  <label for="profile-email">ایمیل</label>
+                </p-ifta-label>
+                @if (form.controls.email.touched && form.controls.email.invalid) {
+                  <small class="color-danger" role="alert">نشانی ایمیل معتبر وارد کنید.</small>
+                }
+              </div>
+            </div>
+            @if (saveFailed) {
+              <p-message severity="error">ذخیره اطلاعات انجام نشد. اطلاعات فرم حفظ شده است؛ دوباره تلاش کنید.</p-message>
+            }
+            <div class="flex flex-wrap gap-3">
+              <p-button type="submit" label="ذخیره تغییرات" icon="far fa-check" severity="success"
+                [loading]="repository.loading()" [disabled]="form.pristine" />
+              <p-button label="بازگشت" severity="secondary" routerLink="/dashboard" />
+            </div>
+          </form>
+        }
+      </p-card>
+    </div>
+  </div>
+</div>

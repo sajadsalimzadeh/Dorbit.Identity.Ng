@@ -1,0 +1,44 @@
+<div class="flex flex-column gap-3">
+  <p-breadcrumb [model]="[{label: 'حساب کاربری'}, {label: 'تغییر گذرواژه'}]" />
+  <div class="flex justify-content-center">
+    <div class="account-form">
+      <p-card header="تغییر گذرواژه">
+        <p class="color-surface-600 mt-0">برای تغییر گذرواژه، گذرواژه فعلی حساب خود را وارد کنید.</p>
+        <form class="flex flex-column gap-3" (ngSubmit)="submit()">
+          <div class="flex flex-column gap-3">
+            <p-ifta-label>
+              <p-password inputId="account-password" [formControl]="form.controls.password" [feedback]="false"
+                [toggleMask]="true" autocomplete="current-password" dir="ltr"
+                [invalid]="form.controls.password.touched && form.controls.password.invalid" />
+              <label for="account-password" class="required">گذرواژه فعلی</label>
+            </p-ifta-label>
+            <p-ifta-label>
+              <p-password inputId="account-new-password" [formControl]="form.controls.newPassword" [feedback]="false"
+                [toggleMask]="true" autocomplete="new-password" dir="ltr"
+                [invalid]="form.controls.newPassword.touched && form.controls.newPassword.invalid" />
+              <label for="account-new-password" class="required">گذرواژه جدید</label>
+            </p-ifta-label>
+            <p-ifta-label>
+              <p-password inputId="account-confirmation" [formControl]="form.controls.confirmation" [feedback]="false"
+                [toggleMask]="true" autocomplete="new-password" dir="ltr"
+                [invalid]="form.controls.confirmation.touched && (form.controls.confirmation.invalid || form.hasError('mismatch'))" />
+              <label for="account-confirmation" class="required">تکرار گذرواژه جدید</label>
+            </p-ifta-label>
+          </div>
+          @if (form.touched && (form.controls.password.invalid || form.controls.newPassword.invalid || form.controls.confirmation.invalid)) {
+            <p-message severity="error">هر سه فیلد گذرواژه را تکمیل کنید.</p-message>
+          } @else if (form.controls.confirmation.touched && form.hasError('mismatch')) {
+            <p-message severity="error">تکرار گذرواژه با گذرواژه جدید یکسان نیست.</p-message>
+          }
+          @if (saveFailed) {
+            <p-message severity="error">تغییر گذرواژه انجام نشد. گذرواژه فعلی و پیام خطا را بررسی کرده و دوباره تلاش کنید.</p-message>
+          }
+          <div class="flex flex-wrap gap-3">
+            <p-button type="submit" label="تغییر گذرواژه" icon="far fa-key" severity="success" [loading]="repository.loading()" />
+            <p-button label="بازگشت" severity="secondary" routerLink="/dashboard" />
+          </div>
+        </form>
+      </p-card>
+    </div>
+  </div>
+</div>

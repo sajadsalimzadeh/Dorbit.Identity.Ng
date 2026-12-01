@@ -1,11 +1,12 @@
 import { Injectable, Injector } from '@angular/core';
 import { Observable, tap } from "rxjs";
-import { UserBase, UserBaseEditRequest, UserBaseMinimal, UserPrivilege, UserVerifyRequest } from "../contracts/user";
+import { UserBase, UserBaseEditOwnRequest, UserBaseMinimal, UserPrivilege, UserVerifyRequest } from "../contracts/user";
 import { BASE_API_URL_IDENTITY } from "../configs";
 import { BaseCrudRepository } from '@framework/repositories/base-crud.repository';
 import { CommandResult, PagedListResult, QueryResult } from '@framework/contracts/results';
 import { ODataQueryOptions } from '@framework/contracts/odata-query-options';
-import { IdentityDto } from '../contracts/auth';
+import { AuthChangePasswordRequest } from '../contracts/auth';
+import { Token } from '../contracts/token';
 import { NotificationDto, UserNotifySubscriptionRequest } from '@identity/contracts/notification';
 import { UserPrivilegeSaveRequest } from '@identity/contracts/privilege';
 
@@ -80,12 +81,16 @@ export class UserBaseRepository extends BaseCrudRepository {
         return this.http.get<QueryResult<UserBase>>('Own');
     }
 
-    ownChangePassword(req: any) {
-        return this.http.post<CommandResult>('Own/ChangePassword', req);
+    ownChangePassword(req: AuthChangePasswordRequest) {
+        return this.http.post<CommandResult>('Own/ChangePasswordByPassword', req);
     }
 
-    editOwn(req: UserBaseEditRequest) {
-        return this.http.patch<QueryResult<IdentityDto>>('Own', req);
+    editOwn(req: UserBaseEditOwnRequest) {
+        return this.http.patch<QueryResult<UserBase>>('Own', req);
+    }
+
+    getOwnTokens() {
+        return this.http.get<QueryResult<Token[]>>('Own/Tokens');
     }
 
     setOwnNotifySubscription(req: UserNotifySubscriptionRequest) {

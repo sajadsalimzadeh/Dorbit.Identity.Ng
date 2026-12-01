@@ -6,6 +6,11 @@ export interface AuthLoginWithPasswordRequest {
     password: string;
 }
 
+export interface AuthChangePasswordRequest {
+    password: string;
+    newPassword: string;
+}
+
 export interface AuthLoginWithGoogleRequest {
     authorizationCode: string;
     redirectUrl: string;

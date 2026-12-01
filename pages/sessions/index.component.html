@@ -1,0 +1,28 @@
+<div class="flex flex-column gap-3">
+  <p-message severity="info">نشست‌های فعال حساب شما در این بخش نمایش داده می‌شوند. نشست‌های ناشناس یا بدون استفاده را ببندید.</p-message>
+  @if (loadFailed) {
+    <div class="flex flex-wrap align-items-center gap-3" role="alert">
+      <p-message severity="error">دریافت نشست‌ها انجام نشد. برای بارگذاری دوباره تلاش کنید.</p-message>
+      <p-button label="تلاش مجدد" icon="far fa-refresh" (onClick)="load()" [loading]="repository.loading()" />
+    </div>
+  } @else {
+    <p-custom-table [breadcrumb]="[{label: 'حساب کاربری'}, {label: 'نشست‌های فعال'}]"
+      [value]="items" [columns]="columns" [loading]="repository.loading()" size="sm"
+      [showAddButton]="false" [showEditButton]="false" [showDeleteButton]="false"
+      [showExportButton]="false" [isFilterable]="false" [isSortable]="false" (onReload)="load()">
+      <ng-template #client let-item>
+        <div class="flex flex-column gap-1">
+          <span dir="ltr">{{ item.tokenInfo?.browser?.family || 'نامشخص' }} {{ item.tokenInfo?.browser?.major }}</span>
+          <small class="color-surface-600" dir="ltr">{{ item.tokenInfo?.os?.family || 'نامشخص' }} · {{ item.tokenInfo?.device?.family || 'نامشخص' }}</small>
+        </div>
+      </ng-template>
+      <ng-template #kind let-item>{{ item.isApiToken ? 'API' : 'ورود کاربر' }}</ng-template>
+      <ng-template #created let-item><time dir="ltr">{{ item.creationTime | jdate }}</time></ng-template>
+      <ng-template #expires let-item><time dir="ltr">{{ item.expireTime | jdate }}</time></ng-template>
+      <ng-template #operation let-item let-size="size">
+        <p-button pTooltip="بستن نشست" ariaLabel="بستن نشست" icon="far fa-power-off" severity="danger" [size]="size"
+          [loading]="terminatingId === item.id" [disabled]="!!terminatingId" (onClick)="terminate(item)" />
+      </ng-template>
+    </p-custom-table>
+  }
+</div>

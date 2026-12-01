@@ -1,5 +1,5 @@
 import {Injectable, Injector} from '@angular/core';
-import {Token} from "@angular/compiler";
+import {CommandResult} from '@framework/contracts/results';
 import {BASE_API_URL_IDENTITY} from "../configs";
 import {BaseApiRepository} from '@framework/repositories/base-api.repository';
 
@@ -12,6 +12,10 @@ export class TokenRepository extends BaseApiRepository {
     }
 
     terminate(id: string) {
-        return this.http.post<Token>(`${id}/terminate`, {});
+        return this.http.post<CommandResult>(`${id}/terminate`, {});
+    }
+
+    terminateOwn(id: string) {
+        return this.http.post<CommandResult>(`Own/${id}/Terminate`, {});
     }
 }
