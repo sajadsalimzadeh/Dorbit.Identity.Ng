@@ -1,3 +1,66 @@
-<p-tree-select [formControl]="innerControl" class="w-full" [options]="nodes" [filter]="true" [showClear]="true"
-    appendTo="body" [propagateSelectionDown]="false" [propagateSelectionUp]="false"
-    selectionMode="checkbox" panelClass="ltr" dir="ltr" [placeholder]="placeholder"></p-tree-select>
+<div class="flex flex-column gap-1">
+  <label [for]="name">{{ label | translate }}</label>
+  <button pButton type="button" [id]="name" class="w-full" [outlined]="true" [disabled]="isDisabled"
+    icon="far fa-shield-keyhole" [label]="summary" aria-haspopup="dialog" [attr.aria-expanded]="dialogVisible" (click)="open()"></button>
+</div>
+<p-dialog [(visible)]="dialogVisible" header="انتخاب دسترسی‌ها" [modal]="true" [draggable]="false" [resizable]="false"
+  appendTo="body" [style]="{ width: '70rem', height: '90vh', maxWidth: '95vw', maxHeight: '95vh' }" [breakpoints]="{ '640px': '95vw' }" (onHide)="touched()">
+  <div class="flex flex-column gap-3" dir="rtl">
+    <p class="m-0 color-surface-600">انتخاب هر شاخه، مجوزهای زیرمجموعهٔ آن را نیز می‌دهد. تغییرات پس از ثبت به فرم اعمال می‌شوند.</p>
+    @if (loadError) {
+      <div role="alert" class="flex align-items-center gap-2 color-danger">
+        <span>دریافت دسترسی‌ها ناموفق بود.</span>
+        <p-button type="button" label="تلاش دوباره" icon="far fa-refresh" [outlined]="true" (onClick)="load()" />
+      </div>
+    }
+    <input pInputText type="search" [(ngModel)]="search" [ngModelOptions]="{ standalone: true }" (ngModelChange)="updateVisibleNodes()"
+      placeholder="جست‌وجو در توضیحات یا نام دسترسی" aria-label="جست‌وجوی دسترسی در دستهٔ انتخاب‌شده" class="w-full" />
+    <p-tabs [value]="activeRoot" (valueChange)="selectRoot($event)" [scrollable]="true">
+      <p-tablist>
+        @for (root of roots; track root.key) {
+          <p-tab [value]="root.key!">{{ description(root.data!.name) }}</p-tab>
+        }
+      </p-tablist>
+    </p-tabs>
+    <p-treeTable [value]="visibleNodes" [loading]="loading" [scrollable]="true" scrollHeight="50vh" dataKey="id" [tableStyle]="{ tableLayout: 'fixed' }">
+      <ng-template #togglericon let-expanded>
+        <i class="far" [class.fa-angle-down]="expanded" [class.fa-angle-left]="!expanded" aria-hidden="true"></i>
+      </ng-template>
+      <ng-template #colgroup><colgroup><col [style.width]="'3.5rem'" /><col /></colgroup></ng-template>
+      <ng-template #header><tr><th class="text-center">انتخاب</th><th class="text-start">شرح دسترسی و نام</th></tr></ng-template>
+      <ng-template #body let-rowNode let-access="rowData">
+        <tr [ttRow]="rowNode">
+          <td class="text-center">
+            <p-checkbox [binary]="true" [inputId]="name + '-' + access.id" [ngModel]="draft.has(access.name.toLowerCase())"
+              [ngModelOptions]="{ standalone: true }" (ngModelChange)="toggle(access.name, $event)" [disabled]="isDisabled" />
+          </td>
+          <td>
+            <div class="flex align-items-start gap-1">
+              <p-treeTableToggler [rowNode]="rowNode" />
+              <label [for]="name + '-' + access.id" class="flex align-items-center flex-wrap gap-2">
+                <span>{{ description(access.name) }}</span>
+                <small class="font-size-3 color-surface-500 word-break-all" dir="ltr">{{ access.name }}</small>
+              </label>
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage><tr><td colspan="2" class="text-center p-4">دسترسی‌ای پیدا نشد.</td></tr></ng-template>
+    </p-treeTable>
+  </div>
+  <ng-template #footer>
+    <div class="flex flex-column gap-3 w-full" dir="rtl">
+      <div class="text-start" aria-live="polite">موارد انتخاب‌شده ({{ draft.size.toLocaleString('fa-IR') }})</div>
+      <div class="selected-accesses flex flex-wrap gap-2">
+        @for (item of selectedItems; track item.name) {
+          <p-button type="button" [label]="item.description" icon="far fa-times" severity="secondary" size="small"
+            [outlined]="true" [ariaLabel]="'حذف انتخاب ' + item.description" [disabled]="isDisabled" (onClick)="toggle(item.name, false)" />
+        } @empty { <span class="color-surface-500">موردی انتخاب نشده است.</span> }
+      </div>
+      <div class="flex justify-content-end flex-wrap gap-2">
+        <p-button type="button" label="انصراف" severity="secondary" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button type="button" label="ثبت موارد انتخاب‌شده" icon="far fa-check" [disabled]="isDisabled || loading || loadError" (onClick)="confirm()" />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

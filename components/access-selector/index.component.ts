@@ -1,96 +1,133 @@
-
-import { Component, forwardRef, Injector, Input } from "@angular/core";
-import { FormControl, NG_VALUE_ACCESSOR, ReactiveFormsModule } from "@angular/forms";
-import { TreeUtil } from "@framework/utils";
-import { Access } from "@identity/contracts/access";
-import { AccessRepository } from "@identity/repositories/access.repository";
-import { TranslateModule } from "@ngx-translate/core";
-import { PrimengControlComponent } from "@primeng/components/primeng-control.component";
-import { TreeNode } from "primeng/api";
-import { IftaLabelModule } from "primeng/iftalabel";
-import { TreeSelectModule } from "primeng/treeselect";
-
-let isLoadingAccesses = false;
-const listeners: ((accesses: Access[]) => void)[] = [];
+import { CommonModule } from '@angular/common';
+import { Component, forwardRef, Injector, Input, OnChanges } from '@angular/core';
+import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
+import { Access } from '@identity/contracts/access';
+import { AccessRepository } from '@identity/repositories/access.repository';
+import { TranslateModule } from '@ngx-translate/core';
+import { PrimengControlComponent } from '@primeng/components/primeng-control.component';
+import { TreeNode } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { CheckboxModule } from 'primeng/checkbox';
+import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
+import { TabsModule } from 'primeng/tabs';
+import { TreeTableModule } from 'primeng/treetable';
 
 @Component({
     standalone: true,
-    imports: [ReactiveFormsModule, TranslateModule, TreeSelectModule, IftaLabelModule],
+    imports: [CommonModule, FormsModule, TranslateModule, ButtonModule, CheckboxModule, DialogModule, InputTextModule, TabsModule, TreeTableModule],
     selector: 'app-access-selector',
     templateUrl: './index.component.html',
     styleUrl: './index.component.scss',
-    providers: [
-        {
-            provide: NG_VALUE_ACCESSOR,
-            useExisting: forwardRef(() => AccessSelectorComponent),
-            multi: true
-        }
-    ]
+    providers: [{ provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => AccessSelectorComponent), multi: true }],
 })
-export class AccessSelectorComponent extends PrimengControlComponent {
-    @Input() label: string = 'access-selector.label';
+export class AccessSelectorComponent extends PrimengControlComponent<string[]> implements OnChanges {
+    @Input() label = 'access-selector.label';
     @Input() filterBy: string[] = [];
-    @Input() placeholder: string = 'Select access';
+    @Input() placeholder = 'انتخاب دسترسی‌ها';
 
-    innerControl = new FormControl<TreeNode[]>([]);
+    dialogVisible = false;
+    loading = false;
+    loadError = false;
+    search = '';
+    activeRoot = '';
+    roots: TreeNode<Access>[] = [];
+    visibleNodes: TreeNode<Access>[] = [];
+    draft = new Map<string, string>();
+    private accesses: Access[] = [];
+    private descriptions = new Map<string, string>();
 
-    nodes: TreeNode[] = [];
+    constructor(injector: Injector, protected accessRepository: AccessRepository) { super(injector); }
+    override ngOnInit() { this.load(); }
+    ngOnChanges() { this.buildRoots(); }
 
-    constructor(injector: Injector, protected accessRepository: AccessRepository) {
-        super(injector);
+    override writeValue(value: string[] | undefined): void {
+        super.writeValue(value ? [...value] : []);
+        if (this.dialogVisible) this.resetDraft();
     }
+    override setDisabledState(disabled: boolean): void {
+        super.setDisabledState(disabled);
+        if (disabled) this.dialogVisible = false;
+    }
+    get summary(): string {
+        const count = this.value?.length ?? 0;
+        return count ? count.toLocaleString('fa-IR') + ' دسترسی انتخاب شده' : this.placeholder;
+    }
+    get selectedItems(): { name: string; description: string }[] {
+        return [...this.draft.values()].map(name => ({ name, description: this.description(name) }));
+    }
+    description(name: string): string { return this.descriptions.get(name.toLowerCase()) || name; }
 
-    override ngOnInit() {
-        this.load();
-
-        this.subscription.add(this.innerControl.valueChanges.subscribe(value => {
-            this.onChange?.(value?.map(v => v.data.name) ?? []);
+    load(): void {
+        if (this.loading) return;
+        this.loading = true;
+        this.loadError = false;
+        this.subscription.add(this.accessRepository.getAll().subscribe({
+            next: result => {
+                this.loading = false;
+                if (!result.success) { this.loadError = true; return; }
+                this.accesses = result.data ?? [];
+                this.descriptions.clear();
+                for (const access of this.accesses) {
+                    if (access.description) this.descriptions.set(access.name.toLowerCase(), access.description);
+                }
+                this.buildRoots();
+            },
+            error: () => { this.loading = false; this.loadError = true; },
         }));
     }
-
-    load() {
-        if (isLoadingAccesses) {
-            listeners.push((accesses) => this.process(accesses));
-            return;
-        }
-        isLoadingAccesses = true;
-        this.subscription.add(this.accessRepository.getAll().subscribe(res => {
-            isLoadingAccesses = false;
-            const accesses = res.data ?? [];
-            listeners.forEach(listener => listener(accesses));
-            listeners.clear();
-            this.process(accesses);
-        }));
+    open(): void {
+        if (this.isDisabled) return;
+        this.resetDraft();
+        this.search = '';
+        this.updateVisibleNodes();
+        this.dialogVisible = true;
     }
-
-    process(accesses: Access[]) {
-        this.nodes = accesses.map(access => ({
-            key: access.id,
-            label: access.name,
-            data: access,
-        }));
-        this.nodes.forEach(node => {
-            node.children = this.nodes.filter(n => n.data.parentId === node.key);
-        });
-
-        const selectedAccesses = this.value ?? [];
-        this.nodes = this.nodes.filter(node => !node.data.parentId);
-
-        const filters = this.filterBy.map(filter => filter.toLowerCase());
-        if (filters.length > 0) {
-            this.nodes = this.nodes.filter(node => filters.includes(node.data.name.toLowerCase()));
+    toggle(name: string, selected: boolean): void {
+        if (this.isDisabled) return;
+        const key = name.toLowerCase();
+        if (selected) this.draft.set(key, name);
+        else this.draft.delete(key);
+    }
+    confirm(): void {
+        if (this.isDisabled || this.loading || this.loadError) return;
+        this.value = [...this.draft.values()];
+        this.onChange?.([...this.value]);
+        this.dialogVisible = false;
+    }
+    touched(): void { this.onTouched?.(); }
+    selectRoot(value: string | number | undefined): void {
+        this.activeRoot = String(value ?? '');
+        this.updateVisibleNodes();
+    }
+    updateVisibleNodes(): void {
+        const root = this.roots.find(node => node.key === this.activeRoot);
+        const term = this.search.trim().toLocaleLowerCase('fa-IR');
+        const filter = (node: TreeNode<Access>, includeChildren = false): TreeNode<Access> | undefined => {
+            const matches = includeChildren || !term || (node.data?.description + ' ' + node.data?.name).toLocaleLowerCase('fa-IR').includes(term);
+            const children = (node.children ?? []).map(child => filter(child, matches)).filter((child): child is TreeNode<Access> => !!child);
+            if (!matches && !children.length) return undefined;
+            return { ...node, children, expanded: term ? true : node.expanded };
+        };
+        const filtered = root ? filter(root) : undefined;
+        this.visibleNodes = filtered ? [filtered] : [];
+    }
+    private resetDraft(): void {
+        this.draft = new Map((this.value ?? []).map(name => [name.toLowerCase(), name]));
+    }
+    private buildRoots(): void {
+        const nodes = new Map(this.accesses.map(access => [access.id, {
+            key: access.id, data: access, children: [], expanded: !access.parentId,
+        } as TreeNode<Access>]));
+        for (const access of this.accesses) {
+            if (access.parentId) nodes.get(access.parentId)?.children?.push(nodes.get(access.id)!);
         }
-
-        const selectedNodes: TreeNode[] = [];
-        TreeUtil.iterate(this.nodes, node => {
-            node.checked = selectedAccesses.includes(node.data.name);
-            if (node.checked) {
-                selectedNodes.push(node);
-            }
-        });
-        if (this.nodes.length === 1) {
-            this.nodes[0].expanded = true;
+        const filters = this.filterBy.map(name => name.toLowerCase());
+        this.roots = this.accesses.filter(access => !access.parentId && (!filters.length || filters.includes(access.name.toLowerCase())))
+            .map(access => nodes.get(access.id)!);
+        if (!this.roots.some(root => root.key === this.activeRoot)) {
+            this.activeRoot = this.roots.find(root => root.data?.name.toLowerCase() === 'roles')?.key ?? this.roots[0]?.key ?? '';
         }
-        this.innerControl.setValue(selectedNodes);
+        this.updateVisibleNodes();
     }
 }

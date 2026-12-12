@@ -1,10 +1,4 @@
-p-tree-select {
-    width: 100%;
-    display: flex;
-
-    ::ng-deep {
-        .p-treeselect {
-            width: 100%;
-        }
-    }
+.selected-accesses {
+    max-block-size: 8rem;
+    overflow: auto;
 }
