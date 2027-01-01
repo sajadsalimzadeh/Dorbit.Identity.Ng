@@ -3,6 +3,7 @@ import { Component, forwardRef, Injector, Input, OnChanges } from '@angular/core
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Access } from '@identity/contracts/access';
 import { AccessRepository } from '@identity/repositories/access.repository';
+import { translateAccessName } from '@identity/utils/access-name';
 import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PrimengControlComponent } from '@primeng/components/primeng-control.component';
 import { TreeNode } from 'primeng/api';
@@ -35,10 +36,13 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
     visibleNodes: TreeNode<Access>[] = [];
     draft = new Map<string, string>();
     private accesses: Access[] = [];
-    private descriptions = new Map<string, string>();
+    private accessNames = new Map<string, string>();
 
     constructor(injector: Injector, protected accessRepository: AccessRepository, private translateService: TranslateService) { super(injector); }
-    override ngOnInit() { this.load(); }
+    override ngOnInit() {
+        this.subscription.add(this.translateService.onLangChange.subscribe(() => this.updateVisibleNodes()));
+        this.load();
+    }
     ngOnChanges() { this.buildRoots(); }
 
     override writeValue(value: string[] | undefined): void {
@@ -60,7 +64,9 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
     get selectedItems(): { name: string; description: string }[] {
         return [...this.draft.values()].map(name => ({ name, description: this.description(name) }));
     }
-    description(name: string): string { return this.descriptions.get(name.toLowerCase()) || name; }
+    description(name: string): string {
+        return translateAccessName(this.accessNames.get(name.toLowerCase()) ?? name, this.translateService);
+    }
 
     load(): void {
         if (this.loading) return;
@@ -71,10 +77,7 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
                 this.loading = false;
                 if (!result.success) { this.loadError = true; return; }
                 this.accesses = result.data ?? [];
-                this.descriptions.clear();
-                for (const access of this.accesses) {
-                    if (access.description) this.descriptions.set(access.name.toLowerCase(), access.description);
-                }
+                this.accessNames = new Map(this.accesses.map(access => [access.name.toLowerCase(), access.name]));
                 this.buildRoots();
             },
             error: () => { this.loading = false; this.loadError = true; },
@@ -108,7 +111,8 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
         const root = this.roots.find(node => node.key === this.activeRoot);
         const term = this.search.trim().toLowerCase();
         const filter = (node: TreeNode<Access>, includeChildren = false): TreeNode<Access> | undefined => {
-            const matches = includeChildren || !term || (node.data?.description + ' ' + node.data?.name).toLowerCase().includes(term);
+            const name = node.data?.name ?? '';
+            const matches = includeChildren || !term || (this.description(name) + ' ' + name).toLowerCase().includes(term);
             const children = (node.children ?? []).map(child => filter(child, matches)).filter((child): child is TreeNode<Access> => !!child);
             if (!matches && !children.length) return undefined;
             return { ...node, children, expanded: term ? true : node.expanded };
