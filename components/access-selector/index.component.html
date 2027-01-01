@@ -1,20 +1,19 @@
 <div class="flex flex-column gap-1">
-  <label [for]="name">{{ label | translate }}</label>
-  <button pButton type="button" [id]="name" class="w-full" [outlined]="true" [disabled]="isDisabled"
+  <button pButton type="button" [id]="name" class="w-full" [outlined]="!value?.length" [disabled]="isDisabled"
     icon="far fa-shield-keyhole" [label]="summary" aria-haspopup="dialog" [attr.aria-expanded]="dialogVisible" (click)="open()"></button>
 </div>
-<p-dialog [(visible)]="dialogVisible" header="انتخاب دسترسی‌ها" [modal]="true" [draggable]="false" [resizable]="false"
+<p-dialog [(visible)]="dialogVisible" [header]="'access-selector.placeholder' | translate" [modal]="true" [draggable]="false" [resizable]="false"
   appendTo="body" [style]="{ width: '70rem', height: '90vh', maxWidth: '95vw', maxHeight: '95vh' }" [breakpoints]="{ '640px': '95vw' }" (onHide)="touched()">
-  <div class="flex flex-column gap-3" dir="rtl">
-    <p class="m-0 color-surface-600">انتخاب هر شاخه، مجوزهای زیرمجموعهٔ آن را نیز می‌دهد. تغییرات پس از ثبت به فرم اعمال می‌شوند.</p>
+  <div class="flex flex-column gap-3">
+    <p class="m-0 color-surface-600">{{ 'access-selector.hint' | translate }}</p>
     @if (loadError) {
       <div role="alert" class="flex align-items-center gap-2 color-danger">
-        <span>دریافت دسترسی‌ها ناموفق بود.</span>
-        <p-button type="button" label="تلاش دوباره" icon="far fa-refresh" [outlined]="true" (onClick)="load()" />
+        <span>{{ 'access-selector.load-error' | translate }}</span>
+        <p-button type="button" [label]="'access-selector.retry' | translate" icon="far fa-refresh" [outlined]="true" (onClick)="load()" />
       </div>
     }
     <input pInputText type="search" [(ngModel)]="search" [ngModelOptions]="{ standalone: true }" (ngModelChange)="updateVisibleNodes()"
-      placeholder="جست‌وجو در توضیحات یا نام دسترسی" aria-label="جست‌وجوی دسترسی در دستهٔ انتخاب‌شده" class="w-full" />
+      [placeholder]="'access-selector.search-placeholder' | translate" [attr.aria-label]="'access-selector.search-label' | translate" class="w-full" />
     <p-tabs [value]="activeRoot" (valueChange)="selectRoot($event)" [scrollable]="true">
       <p-tablist>
         @for (root of roots; track root.key) {
@@ -24,10 +23,10 @@
     </p-tabs>
     <p-treeTable [value]="visibleNodes" [loading]="loading" [scrollable]="true" scrollHeight="50vh" dataKey="id" [tableStyle]="{ tableLayout: 'fixed' }">
       <ng-template #togglericon let-expanded>
-        <i class="far" [class.fa-angle-down]="expanded" [class.fa-angle-left]="!expanded" aria-hidden="true"></i>
+        <i class="far" [class.fa-angle-down]="expanded" [class.fa-angle-right]="!expanded" aria-hidden="true"></i>
       </ng-template>
       <ng-template #colgroup><colgroup><col [style.width]="'3.5rem'" /><col /></colgroup></ng-template>
-      <ng-template #header><tr><th class="text-center">انتخاب</th><th class="text-start">شرح دسترسی و نام</th></tr></ng-template>
+      <ng-template #header><tr><th class="text-center">{{ 'access-selector.select' | translate }}</th><th class="text-start">{{ 'access-selector.description' | translate }}</th></tr></ng-template>
       <ng-template #body let-rowNode let-access="rowData">
         <tr [ttRow]="rowNode">
           <td class="text-center">
@@ -45,21 +44,21 @@
           </td>
         </tr>
       </ng-template>
-      <ng-template #emptymessage><tr><td colspan="2" class="text-center p-4">دسترسی‌ای پیدا نشد.</td></tr></ng-template>
+      <ng-template #emptymessage><tr><td colspan="2" class="text-center p-4">{{ 'access-selector.no-results' | translate }}</td></tr></ng-template>
     </p-treeTable>
   </div>
   <ng-template #footer>
-    <div class="flex flex-column gap-3 w-full" dir="rtl">
-      <div class="text-start" aria-live="polite">موارد انتخاب‌شده ({{ draft.size.toLocaleString('fa-IR') }})</div>
+    <div class="flex flex-column gap-3 w-full">
+      <div class="text-start" aria-live="polite">{{ 'access-selector.selected' | translate: { count: formatCount(draft.size) } }}</div>
       <div class="selected-accesses flex flex-wrap gap-2">
         @for (item of selectedItems; track item.name) {
           <p-button type="button" [label]="item.description" icon="far fa-times" severity="secondary" size="small"
-            [outlined]="true" [ariaLabel]="'حذف انتخاب ' + item.description" [disabled]="isDisabled" (onClick)="toggle(item.name, false)" />
-        } @empty { <span class="color-surface-500">موردی انتخاب نشده است.</span> }
+            [outlined]="true" [ariaLabel]="'access-selector.remove' | translate: { description: item.description }" [disabled]="isDisabled" (onClick)="toggle(item.name, false)" />
+        } @empty { <span class="color-surface-500">{{ 'access-selector.empty' | translate }}</span> }
       </div>
       <div class="flex justify-content-end flex-wrap gap-2">
-        <p-button type="button" label="انصراف" severity="secondary" [outlined]="true" (onClick)="dialogVisible = false" />
-        <p-button type="button" label="ثبت موارد انتخاب‌شده" icon="far fa-check" [disabled]="isDisabled || loading || loadError" (onClick)="confirm()" />
+        <p-button type="button" [label]="'access-selector.cancel' | translate" severity="secondary" [outlined]="true" (onClick)="dialogVisible = false" />
+        <p-button type="button" [label]="'access-selector.confirm' | translate" icon="far fa-check" [disabled]="isDisabled || loading || loadError" (onClick)="confirm()" />
       </div>
     </div>
   </ng-template>

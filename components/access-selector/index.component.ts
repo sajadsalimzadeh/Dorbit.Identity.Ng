@@ -3,7 +3,7 @@ import { Component, forwardRef, Injector, Input, OnChanges } from '@angular/core
 import { FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Access } from '@identity/contracts/access';
 import { AccessRepository } from '@identity/repositories/access.repository';
-import { TranslateModule } from '@ngx-translate/core';
+import { TranslateModule, TranslateService } from '@ngx-translate/core';
 import { PrimengControlComponent } from '@primeng/components/primeng-control.component';
 import { TreeNode } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
@@ -24,7 +24,7 @@ import { TreeTableModule } from 'primeng/treetable';
 export class AccessSelectorComponent extends PrimengControlComponent<string[]> implements OnChanges {
     @Input() label = 'access-selector.label';
     @Input() filterBy: string[] = [];
-    @Input() placeholder = 'انتخاب دسترسی‌ها';
+    @Input() placeholder = 'access-selector.placeholder';
 
     dialogVisible = false;
     loading = false;
@@ -37,7 +37,7 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
     private accesses: Access[] = [];
     private descriptions = new Map<string, string>();
 
-    constructor(injector: Injector, protected accessRepository: AccessRepository) { super(injector); }
+    constructor(injector: Injector, protected accessRepository: AccessRepository, private translateService: TranslateService) { super(injector); }
     override ngOnInit() { this.load(); }
     ngOnChanges() { this.buildRoots(); }
 
@@ -51,7 +51,11 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
     }
     get summary(): string {
         const count = this.value?.length ?? 0;
-        return count ? count.toLocaleString('fa-IR') + ' دسترسی انتخاب شده' : this.placeholder;
+        return count ? this.translateService.instant('access-selector.summary', { count: this.formatCount(count) })
+            : this.translateService.instant(this.placeholder);
+    }
+    formatCount(count: number): string {
+        return count.toLocaleString(this.translateService.getCurrentLang() || this.translateService.getFallbackLang() || 'en-GB');
     }
     get selectedItems(): { name: string; description: string }[] {
         return [...this.draft.values()].map(name => ({ name, description: this.description(name) }));
@@ -102,9 +106,9 @@ export class AccessSelectorComponent extends PrimengControlComponent<string[]> i
     }
     updateVisibleNodes(): void {
         const root = this.roots.find(node => node.key === this.activeRoot);
-        const term = this.search.trim().toLocaleLowerCase('fa-IR');
+        const term = this.search.trim().toLowerCase();
         const filter = (node: TreeNode<Access>, includeChildren = false): TreeNode<Access> | undefined => {
-            const matches = includeChildren || !term || (node.data?.description + ' ' + node.data?.name).toLocaleLowerCase('fa-IR').includes(term);
+            const matches = includeChildren || !term || (node.data?.description + ' ' + node.data?.name).toLowerCase().includes(term);
             const children = (node.children ?? []).map(child => filter(child, matches)).filter((child): child is TreeNode<Access> => !!child);
             if (!matches && !children.length) return undefined;
             return { ...node, children, expanded: term ? true : node.expanded };
